@@ -47,20 +47,18 @@ function createApp() {
           'upgrade-insecure-requests': cfg.isProd ? [] : null,
         },
       },
-      // Chrome blocks getUserMedia without this when the pages are served by
-      // this server (the "Take photo" button on the report form).
-      permissionsPolicy: {
-        features: [
-          { feature: 'camera', allowlist: ["'self'"] },
-          { feature: 'microphone', allowlist: [] },
-          { feature: 'geolocation', allowlist: [] },
-        ],
-      },
       crossOriginResourcePolicy: { policy: 'same-site' },
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       hsts: cfg.isProd ? { maxAge: 15552000, includeSubDomains: true } : false,
     })
   );
+
+  // Helmet 8 no longer ships Permissions-Policy, so set it here. Without it the
+  // browser can refuse getUserMedia and the "Take photo" button does nothing.
+  app.use((req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    next();
+  });
 
   if (cfg.CORS_ORIGINS.length) {
     app.use(
@@ -73,6 +71,14 @@ function createApp() {
       })
     );
   }
+
+  // RFC 9116 security contact, at both the standard and legacy paths.
+  app.get('/.well-known/security.txt', (req, res) =>
+    res.type('text/plain').sendFile(require('node:path').join(__dirname, '..', 'public', 'security.txt'))
+  );
+  app.get('/security.txt', (req, res) =>
+    res.type('text/plain').sendFile(require('node:path').join(__dirname, '..', 'public', 'security.txt'))
+  );
 
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
