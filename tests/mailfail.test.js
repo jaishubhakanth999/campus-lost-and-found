@@ -10,7 +10,7 @@ test.after(async () => { await stopDb(); });
 
 test('a mail failure surfaces as 503 and leaves no usable code behind', async () => {
   const original = mailer.send;
-  mailer.send = async () => ({ ok: false, error: 'smtp down' });
+  mailer.send = async () => ({ ok: false, error: 'smtp down', transport: 'smtp', status: 535 });
   try {
     const res = await request(app)
       .post('/api/auth/register')
@@ -23,7 +23,9 @@ test('a mail failure surfaces as 503 and leaves no usable code behind', async ()
 
     const events = await query(`select outcome, reason from auth_events where email=$1 and event='otp_sent'`, ['maildown@saiuniversity.edu.in']);
     assert.equal(events.rows[0].outcome, 'failure');
-    assert.equal(events.rows[0].reason, 'mail delivery failed');
+    // the reason must name the transport and the provider's status, otherwise
+    // the audit row says nothing about why mail failed
+    assert.equal(events.rows[0].reason, 'mail delivery failed (smtp 535)');
   } finally {
     mailer.send = original;
   }

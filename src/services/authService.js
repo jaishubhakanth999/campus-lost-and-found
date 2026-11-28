@@ -168,7 +168,11 @@ async function issueOtp({ user, purpose, ip = null }) {
     email: user.email,
     event: 'otp_sent',
     outcome: sent.ok ? 'success' : 'failure',
-    reason: sent.ok ? purpose : 'mail delivery failed',
+    reason: sent.ok
+      ? purpose
+      : sent.transport
+        ? `mail delivery failed (${sent.transport}${sent.status ? ' ' + sent.status : ''})`
+        : 'mail delivery failed',
     ip,
   });
 

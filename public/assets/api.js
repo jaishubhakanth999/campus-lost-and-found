@@ -91,6 +91,11 @@
 
     if (response.status === 401 && !opts.allowUnauthorized && !isCredentialCall) {
       session.clear();
+      // Tell the current screen, so it can show its sign-in card instead of
+      // leaving a half-rendered console with "Could not load …" panels.
+      try {
+        window.dispatchEvent(new CustomEvent('campusconnect:signed-out'));
+      } catch { /* older browsers */ }
       const inAdmin = location.pathname.indexOf('/admin/') !== -1;
       const next = encodeURIComponent(location.pathname + location.search);
       // Each portal returns to its own sign-in screen.

@@ -68,7 +68,7 @@
     const password = resetForm.elements.password.value;
     const confirm = resetForm.elements.confirm.value;
     if (password.length < 8) {
-      setAlert(alertBox, 'Use at least 8 characters, with a letter and a number.');
+      setAlert(alertBox, 'Use at least 8 characters, mixing upper case, lower case, numbers and a symbol.');
       return;
     }
     if (password !== confirm) {

@@ -150,6 +150,15 @@
 
   /* -------------------------------- sections -------------------------------- */
 
+  // A 401 anywhere in the console means the token is gone: show the sign-in
+  // card again rather than a shell full of failed panels.
+  window.addEventListener('campusconnect:signed-out', () => {
+    if (consoleScreen.hidden) return;
+    consoleScreen.hidden = true;
+    authScreen.hidden = false;
+    setAlert(document.getElementById('adminLoginAlert'), 'Your session has ended. Please sign in again.', 'error');
+  });
+
   function openConsole() {
     authScreen.hidden = true;
     consoleScreen.hidden = false;
@@ -502,7 +511,7 @@
     panel.innerHTML =
       '<div class="card" style="max-width:560px;">' +
         '<h2 style="font-size:1.05rem;">Change your password</h2>' +
-        '<p class="muted" style="font-size:.9rem;">Use at least 12 characters with a letter and a number. Every other session is signed out when you change it.</p>' +
+        '<p class="muted" style="font-size:.9rem;">At least 12 characters, mixing upper case, lower case, numbers and a symbol. Every other session is signed out when you change it.</p>' +
         '<div class="form-alert error" id="secAlert" hidden></div>' +
         '<div class="form-alert success" id="secInfo" hidden></div>' +
         '<form id="secForm">' +
@@ -534,7 +543,7 @@
       const currentPassword = form.elements.currentPassword.value;
       const newPassword = form.elements.newPassword.value;
       if (newPassword.length < 12) {
-        setAlert(alertBox, 'Use at least 12 characters.');
+        setAlert(alertBox, 'Administrator passwords need at least 12 characters.');
         return;
       }
 

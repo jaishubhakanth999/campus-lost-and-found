@@ -138,7 +138,13 @@ async function send({ to, subject, html, text }) {
       smtpReply: typeof err.response === 'string' ? err.response.slice(0, 300) : null,
       message: err.message,
     });
-    return { ok: false, error: err.message };
+    return {
+      ok: false,
+      error: err.message,
+      transport: getConfig().MAIL_TRANSPORT,
+      status: err.responseCode || null,
+      providerReply: typeof err.response === 'string' ? err.response.slice(0, 160) : err.code || null,
+    };
   }
 }
 
