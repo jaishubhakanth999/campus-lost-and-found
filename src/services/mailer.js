@@ -55,7 +55,64 @@ async function deliver({ to, subject, html, text }) {
     return { messageId: `file-${stamp}` };
   }
 
+  if (cfg.MAIL_TRANSPORT === 'brevo') {
+    return sendViaBrevoApi({ to, subject, html, text }, cfg);
+  }
+
   return getSmtpTransport().sendMail({ from: cfg.MAIL_FROM, to, subject, html, text });
+}
+
+/**
+ * Brevo's transactional API over HTTPS.
+ *
+ * Same Brevo account as SMTP, but nothing goes near port 587/465 — useful when a
+ * host blocks those, and it needs one secret (the API key, `xkeysib-…`) instead
+ * of host/port/secure/user/password.
+ *
+ * MAIL_FROM may be "Name <address>"; Brevo wants those split into sender.name
+ * and sender.email.
+ */
+function parseSender(from) {
+  const match = String(from || '').match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  if (match) return { name: match[1] || undefined, email: match[2].trim() };
+  return { email: String(from || '').trim() };
+}
+
+async function sendViaBrevoApi({ to, subject, html, text }, cfg) {
+  const sender = parseSender(cfg.MAIL_FROM);
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': cfg.BREVO_API_KEY,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: String(to) }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
+
+  const body = await res.text();
+  if (!res.ok) {
+    // Surface Brevo's own wording: 401 bad key, 400 "sender not valid", etc.
+    const err = new Error(`Brevo API ${res.status}: ${body.slice(0, 300)}`);
+    err.code = res.status === 401 ? 'EAUTH' : 'EBREVO';
+    err.responseCode = res.status;
+    err.response = body;
+    throw err;
+  }
+
+  let parsed = {};
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    /* the API usually returns JSON; ignore an empty body */
+  }
+  return { messageId: parsed.messageId || `brevo-${Date.now()}` };
 }
 
 /**
@@ -93,6 +150,41 @@ async function send({ to, subject, html, text }) {
  */
 async function verifyTransport() {
   const cfg = getConfig();
+
+  if (cfg.MAIL_TRANSPORT === 'brevo') {
+    // GET /v3/account costs nothing and proves the key; it does not send mail.
+    try {
+      const res = await fetch('https://api.brevo.com/v3/account', {
+        headers: { 'api-key': cfg.BREVO_API_KEY, Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        const body = await res.text();
+        throw Object.assign(new Error(`Brevo API ${res.status}: ${body.slice(0, 200)}`), {
+          code: res.status === 401 ? 'EAUTH' : 'EBREVO',
+          responseCode: res.status,
+          response: body,
+        });
+      }
+      const account = await res.json().catch(() => ({}));
+      logger.info('brevo api verified', {
+        transport: 'brevo',
+        company: account.companyName || null,
+        email: account.email || null,
+        from: cfg.MAIL_FROM,
+      });
+      return { ok: true };
+    } catch (err) {
+      logger.error('brevo api verification FAILED — email will not work until this is fixed', {
+        transport: 'brevo',
+        smtpErrno: err.code || null,
+        smtpStatus: err.responseCode || null,
+        smtpReply: typeof err.response === 'string' ? err.response.slice(0, 300) : null,
+        message: err.message,
+      });
+      return { ok: false, error: err.message };
+    }
+  }
+
   if (cfg.MAIL_TRANSPORT !== 'smtp') {
     logger.info('email transport', { transport: cfg.MAIL_TRANSPORT, verified: 'skipped' });
     return { ok: true, skipped: true };
@@ -125,4 +217,11 @@ function clearCaptured() {
   captured = [];
 }
 
-module.exports = { send, verifyTransport, capturedMessages, lastCapturedTo, clearCaptured };
+module.exports = {
+  send,
+  verifyTransport,
+  capturedMessages,
+  lastCapturedTo,
+  clearCaptured,
+  _parseSender: parseSender, // exposed for a unit test; not part of the API
+};

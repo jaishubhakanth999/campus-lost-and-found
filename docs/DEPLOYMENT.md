@@ -88,8 +88,29 @@ Render can generate.
 
 ### Email — Brevo, and how to prove it works
 
-Brevo's free tier (300/day) needs no domain ownership: you verify a single sender
-address instead.
+Two ways to send through Brevo. **The HTTPS API is the default** because it needs
+one secret and no ports:
+
+```ini
+MAIL_TRANSPORT=brevo
+BREVO_API_KEY=xkeysib-…            # Brevo → SMTP & API → API Keys
+MAIL_FROM=CampusConnect <verified sender>
+```
+
+The SMTP route works too:
+
+```ini
+MAIL_TRANSPORT=smtp
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=<the email you log in to Brevo with>
+SMTP_PASS=xsmtpsib-…              # Brevo → SMTP & API → SMTP keys
+MAIL_FROM=CampusConnect <verified sender>
+```
+
+Either way, Brevo's free tier (300/day) needs no domain ownership: you verify a
+single sender address instead.
 
 1. brevo.com → **SMTP & API → SMTP** → **Create a new SMTP key** → copy it (starts
    `xsmtpsib-`).

@@ -143,6 +143,12 @@ function loadPage(file, { role = null, table = {}, search = '' } = {}) {
   for (const script of ['assets/config.js', 'assets/api.js', ...scriptsFor(file)]) {
     try {
       w.eval(fs.readFileSync(path.join(ROOT, script), 'utf8'));
+      if (script === 'assets/config.js') {
+        // The real file points at the deployed API origin. The stub below matches
+        // on path, so keep the pages same-origin for the test. Evaluating the file
+        // first still proves it parses.
+        w.CAMPUS_CONFIG.apiBase = '';
+      }
     } catch (err) {
       errors.push(`${script} threw: ${err.message}`);
     }

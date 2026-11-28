@@ -95,16 +95,21 @@ services:
         value: "1"
 
       # --- email (SMTP) -----------------------------------------------------
+      # Brevo over HTTPS: one secret, no SMTP ports to be blocked.
+      # Prefer SMTP? Set MAIL_TRANSPORT=smtp; the SMTP_* values below are already
+      # Brevo's.
       - key: MAIL_TRANSPORT
-        value: smtp
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
       - key: MAIL_FROM
         sync: false
       - key: SMTP_HOST
-        sync: false
+        value: smtp-relay.brevo.com
       - key: SMTP_PORT
-        value: "465"
+        value: "587"
       - key: SMTP_SECURE
-        value: "true"
+        value: "false"
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASS

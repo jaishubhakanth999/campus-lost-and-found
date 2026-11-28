@@ -65,13 +65,15 @@ const schema = z
     ITEM_EXPIRY_DAYS: z.coerce.number().int().positive().default(60),
     ITEM_EXPIRY_WARN_DAYS: z.coerce.number().int().nonnegative().default(7),
 
-    MAIL_TRANSPORT: z.enum(['smtp', 'file', 'capture']).default('file'),
+    MAIL_TRANSPORT: z.enum(['smtp', 'brevo', 'file', 'capture']).default('file'),
     MAIL_FROM: z.string().default('CampusConnect <no-reply@campusconnect.local>'),
     MAIL_OUTBOX_DIR: z.string().default('tmp/mail-outbox'),
     SMTP_HOST: z.string().optional(),
     SMTP_PORT: z.coerce.number().int().positive().optional(),
     SMTP_SECURE: bool(true),
     SMTP_USER: z.string().optional(),
+    // Brevo's HTTPS API — same account, no SMTP ports involved.
+    BREVO_API_KEY: z.string().optional(),
     SMTP_PASS: z.string().optional(),
 
     STORAGE_DRIVER: z.enum(['local', 'supabase']).default('local'),
@@ -110,6 +112,13 @@ const schema = z
           });
         }
       }
+    }
+    if (v.MAIL_TRANSPORT === 'brevo' && !v.BREVO_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['BREVO_API_KEY'],
+        message: 'BREVO_API_KEY is required when MAIL_TRANSPORT=brevo',
+      });
     }
     if (v.STORAGE_DRIVER === 'supabase') {
       for (const key of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
