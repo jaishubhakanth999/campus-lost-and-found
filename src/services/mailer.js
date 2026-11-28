@@ -69,7 +69,47 @@ async function send({ to, subject, html, text }) {
     logger.info('email sent', { to, subject, transport: getConfig().MAIL_TRANSPORT });
     return { ok: true, messageId: info.messageId };
   } catch (err) {
-    logger.error('email delivery failed', { to, subject, message: err.message });
+    // The provider's own reply is what identifies the cause: 535 is a bad SMTP
+    // key, 553/550 is an unverified From address, a timeout is a blocked port.
+    // err.message alone usually omits it, which is why "mail delivery failed"
+    // told nobody anything. Field names avoid the logger's redaction list.
+    logger.error('email delivery failed', {
+      to,
+      subject,
+      smtpErrno: err.code || null,
+      smtpStatus: err.responseCode || null,
+      smtpReply: typeof err.response === 'string' ? err.response.slice(0, 300) : null,
+      message: err.message,
+    });
+    return { ok: false, error: err.message };
+  }
+}
+
+/**
+ * Opens a connection and authenticates, without sending anything.
+ *
+ * Called once at boot so the deploy log states plainly whether email can work.
+ * Never throws: a mail problem must not stop the API from serving pages.
+ */
+async function verifyTransport() {
+  const cfg = getConfig();
+  if (cfg.MAIL_TRANSPORT !== 'smtp') {
+    logger.info('email transport', { transport: cfg.MAIL_TRANSPORT, verified: 'skipped' });
+    return { ok: true, skipped: true };
+  }
+  try {
+    await getSmtpTransport().verify();
+    logger.info('smtp verified', { host: cfg.SMTP_HOST, port: cfg.SMTP_PORT, from: cfg.MAIL_FROM });
+    return { ok: true };
+  } catch (err) {
+    logger.error('smtp verification FAILED — email will not work until this is fixed', {
+      host: cfg.SMTP_HOST,
+      port: cfg.SMTP_PORT,
+      smtpErrno: err.code || null,
+      smtpStatus: err.responseCode || null,
+      smtpReply: typeof err.response === 'string' ? err.response.slice(0, 300) : null,
+      message: err.message,
+    });
     return { ok: false, error: err.message };
   }
 }
@@ -85,4 +125,4 @@ function clearCaptured() {
   captured = [];
 }
 
-module.exports = { send, capturedMessages, lastCapturedTo, clearCaptured };
+module.exports = { send, verifyTransport, capturedMessages, lastCapturedTo, clearCaptured };

@@ -107,7 +107,21 @@ SMTP_PASS=xsmtpsib-…
 MAIL_FROM=CampusConnect <the address you verified in step 2>
 ```
 
-4. **Test before deploying** — from your machine, with those values in `.env`:
+4. **Read the boot log.** On every start the API now verifies the SMTP login once
+   and prints one of:
+
+```
+{"msg":"smtp verified","host":"smtp-relay.brevo.com","port":587,"from":"…"}
+{"msg":"smtp verification FAILED — email will not work until this is fixed",
+ "host":"smtp-relay.brevo.com","port":587,"smtpErrno":"EAUTH","smtpStatus":535,
+ "smtpReply":"535 5.7.8 Authentication failed","message":"Invalid login: 535 …"}
+```
+
+That single line names the cause: `535`/`EAUTH` = wrong SMTP key, `553`/`550` in
+`smtpReply` = the From address is not a verified sender, `ETIMEDOUT`/`EDNS` = the
+host or port is unreachable. A failed send logs the same fields.
+
+5. **Test before deploying** — from your machine, with those values in `.env`:
 
 ```bash
 npm run mail:test you@example.com

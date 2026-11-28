@@ -36,6 +36,10 @@ async function main() {
     logger.info('server listening', { port: cfg.PORT, env: cfg.NODE_ENV, url: cfg.APP_URL });
   });
 
+  // State plainly, once per boot, whether email can work at all. This is the
+  // first line to read when sign-in codes do not arrive; it never blocks serving.
+  require('./src/services/mailer').verifyTransport().catch(() => {});
+
   // Expire stale sessions and purge old OTP rows.
   const sweep = async () => {
     try {
