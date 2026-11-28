@@ -140,18 +140,20 @@ async function issueOtp({ user, purpose, ip = null }) {
   const codeHash = hashCode(code, purpose);
   const expiresAt = new Date(now + cfg.otpTtlMs);
 
-  await withTransaction(async (client) => {
+  const otp = await withTransaction(async (client) => {
     // Supersede any live code so only the newest one can ever be used.
     await client.query(
       `update otp_codes set consumed_at = now()
         where user_id = $1 and purpose = $2 and consumed_at is null`,
       [user.id, purpose]
     );
-    await client.query(
+    const inserted = await client.query(
       `insert into otp_codes (user_id, purpose, code_hash, expires_at, max_attempts, request_ip)
-       values ($1, $2, $3, $4, $5, $6)`,
+       values ($1, $2, $3, $4, $5, $6)
+       returning id`,
       [user.id, purpose, codeHash, expiresAt, cfg.OTP_MAX_ATTEMPTS, ip]
     );
+    return inserted.rows[0];
   });
 
   const mail = templates.otpEmail({
@@ -169,6 +171,19 @@ async function issueOtp({ user, purpose, ip = null }) {
     reason: sent.ok ? purpose : 'mail delivery failed',
     ip,
   });
+
+  // If the mail did not leave, say so instead of showing an OTP screen for an
+  // email that will never arrive (this is exactly how a broken SMTP account
+  // looked from the outside: a spinner, then nothing). The row is removed so the
+  // retry is not blocked by the resend cooldown.
+  if (!sent.ok) {
+    await query(`delete from otp_codes where id = $1`, [otp.id]).catch(() => {});
+    throw new AppError(
+      503,
+      'We could not send the email just now. Please try again in a minute — if it keeps failing, contact the campus help desk.',
+      { code: 'mail_unavailable' }
+    );
+  }
 
   return {
     purpose,

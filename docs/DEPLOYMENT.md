@@ -79,12 +79,46 @@ Render can generate.
 | `ALLOWED_EMAIL_DOMAINS` | the confirmed university domain, e.g. `saiuniversity.edu.in` |
 | `APP_URL` | your Vercel URL, e.g. `https://campusconnect.vercel.app` |
 | `CORS_ORIGINS` | the same Vercel URL |
-| `MAIL_FROM`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | your mail provider |
+| `MAIL_FROM`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | Brevo (below) or another provider |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Settings → **API Keys** (`sb_secret_…` on new projects, `service_role` JWT on older ones — both work) |
 
 3. Wait for the first deploy, then open `https://<service>.onrender.com/api/health`.
    It must return `{"ok":true,"database":{"connected":true}}`. If it does not, the
    log line names the missing variable or the failed connection.
+
+### Email — Brevo, and how to prove it works
+
+Brevo's free tier (300/day) needs no domain ownership: you verify a single sender
+address instead.
+
+1. brevo.com → **SMTP & API → SMTP** → **Create a new SMTP key** → copy it (starts
+   `xsmtpsib-`).
+2. **Senders, Domains & Dedicated IPs → Senders** → add the address you will send
+   *from* → click the link in the confirmation email.
+3. On Render:
+
+```ini
+MAIL_TRANSPORT=smtp
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=<the email you log in to Brevo with>
+SMTP_PASS=xsmtpsib-…
+MAIL_FROM=CampusConnect <the address you verified in step 2>
+```
+
+4. **Test before deploying** — from your machine, with those values in `.env`:
+
+```bash
+npm run mail:test you@example.com
+```
+
+It prints the provider's own reply. `535` = wrong SMTP key, `553`/`550` = the From
+address isn't a verified sender, timeout = port blocked. Nothing about this can be
+diagnosed from the app's logs alone, which is why the script exists.
+
+The API now answers **503 "We could not send the email just now"** when delivery
+fails, instead of showing an OTP screen for an email that never arrives.
 
 ### Creating the administrator on Render
 
