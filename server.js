@@ -31,6 +31,10 @@ async function main() {
   });
   logger.info('database connected', { latencyMs: db.latencyMs });
 
+  for (const warning of cfg.warnings || []) {
+    logger.warn('configuration warning', { message: warning });
+  }
+
   const app = createApp();
   const server = app.listen(cfg.PORT, () => {
     logger.info('server listening', { port: cfg.PORT, env: cfg.NODE_ENV, url: cfg.APP_URL });

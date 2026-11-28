@@ -56,6 +56,13 @@ async function deliver({ to, subject, html, text }) {
   }
 
   if (cfg.MAIL_TRANSPORT === 'brevo') {
+    if (!cfg.BREVO_API_KEY) {
+      throw Object.assign(new Error('BREVO_API_KEY is not set'), {
+        code: 'ENOKEY',
+        responseCode: null,
+        response: 'BREVO_API_KEY is not set on this server',
+      });
+    }
     return sendViaBrevoApi({ to, subject, html, text }, cfg);
   }
 

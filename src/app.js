@@ -47,6 +47,15 @@ function createApp() {
           'upgrade-insecure-requests': cfg.isProd ? [] : null,
         },
       },
+      // Chrome blocks getUserMedia without this when the pages are served by
+      // this server (the "Take photo" button on the report form).
+      permissionsPolicy: {
+        features: [
+          { feature: 'camera', allowlist: ["'self'"] },
+          { feature: 'microphone', allowlist: [] },
+          { feature: 'geolocation', allowlist: [] },
+        ],
+      },
       crossOriginResourcePolicy: { policy: 'same-site' },
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       hsts: cfg.isProd ? { maxAge: 15552000, includeSubDomains: true } : false,

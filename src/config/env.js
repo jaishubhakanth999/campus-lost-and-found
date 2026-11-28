@@ -102,24 +102,6 @@ const schema = z
           'Set the university email domain(s), e.g. ALLOWED_EMAIL_DOMAINS=your-university.edu.in',
       });
     }
-    if (v.MAIL_TRANSPORT === 'smtp') {
-      for (const key of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS']) {
-        if (!v[key]) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: [key],
-            message: `${key} is required when MAIL_TRANSPORT=smtp`,
-          });
-        }
-      }
-    }
-    if (v.MAIL_TRANSPORT === 'brevo' && !v.BREVO_API_KEY) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['BREVO_API_KEY'],
-        message: 'BREVO_API_KEY is required when MAIL_TRANSPORT=brevo',
-      });
-    }
     if (v.STORAGE_DRIVER === 'supabase') {
       for (const key of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
         if (!v[key]) {
@@ -157,6 +139,25 @@ function buildConfig(source = process.env) {
     throw err;
   }
   const v = parsed.data;
+
+  // Mail credentials are NOT fatal. Refusing to boot takes the whole site down —
+  // including the public gallery — over a sign-in problem. The app starts, says
+  // so in the log, and every attempt to send mail returns a clear 503.
+  const warnings = [];
+  if (v.MAIL_TRANSPORT === 'smtp') {
+    const missing = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS'].filter((k) => !v[k]);
+    if (missing.length) {
+      warnings.push(
+        `MAIL_TRANSPORT=smtp but ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} missing — sign-in codes cannot be emailed until this is fixed`
+      );
+    }
+  }
+  if (v.MAIL_TRANSPORT === 'brevo' && !v.BREVO_API_KEY) {
+    warnings.push(
+      'MAIL_TRANSPORT=brevo but BREVO_API_KEY is missing — sign-in codes cannot be emailed until this is fixed'
+    );
+  }
+  v.warnings = warnings;
 
   const adminDomains = v.ALLOWED_ADMIN_EMAIL_DOMAINS.length
     ? v.ALLOWED_ADMIN_EMAIL_DOMAINS
