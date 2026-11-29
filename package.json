@@ -12,6 +12,7 @@
     "migrate": "node scripts/migrate.js",
     "db:check": "node scripts/check-db.js",
     "mail:test": "node scripts/test-email.js",
+    "otp:reveal": "node scripts/reveal-otp.js",
     "create-admin": "node scripts/create-admin.js",
     "test": "node scripts/run-tests.js",
     "test:verbose": "node scripts/run-tests.js",
