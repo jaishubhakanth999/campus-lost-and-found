@@ -17,6 +17,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { getConfig } = require('../config/env');
+const logger = require('../lib/logger');
 const { AppError } = require('../lib/errors');
 
 const PUBLIC_PREFIX = 'public';
@@ -83,9 +84,14 @@ async function supabasePut(key, buffer, mime, bucket) {
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
+    // Log the provider's own words; never return them. Supabase's error body
+    // carries bucket names, project refs and policy wording.
+    logger.error('storage provider rejected the upload', {
+      providerStatus: res.status,
+      providerReply: String(detail).slice(0, 200),
+    });
     throw new AppError(502, 'Image storage is unavailable, please try again', {
       code: 'storage_failed',
-      details: { status: res.status, detail: detail.slice(0, 200) },
     });
   }
 }

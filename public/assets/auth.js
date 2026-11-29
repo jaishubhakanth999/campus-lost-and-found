@@ -126,8 +126,11 @@
       setAlert(alertBox, 'Enter a valid email address.');
       return;
     }
-    if (payload.password.length < 8) {
-      setAlert(alertBox, 'Your password must be at least 8 characters.');
+    // Gate on the same function the meter uses, so the form cannot submit a
+    // password the page has already labelled "Too weak to use".
+    const policy = window.CC.passwordPolicy(payload.password, 'student');
+    if (!policy.ok) {
+      setAlert(alertBox, 'That password is too easy to guess. ' + (policy.hints[0] || 'Use a longer password.'));
       return;
     }
 

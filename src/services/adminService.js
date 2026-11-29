@@ -79,13 +79,28 @@ async function listUsers({ search = '', page = 1, limit = 20, role = null, statu
 }
 
 async function updateUser({ targetId, actor, patch, ip = null }) {
-  if (targetId === actor.id && (patch.role || patch.status)) {
+  // UUIDs are case-insensitive to Postgres but not to ===, so an upper-case copy
+  // of your own id walked past this guard and suspended or demoted you — with a
+  // single admin that locked the console out entirely.
+  const sameUser = String(targetId).toLowerCase() === String(actor.id).toLowerCase();
+  if (sameUser && (patch.role || patch.status)) {
     throw badRequest('You cannot change your own role or status');
   }
-  const { rows } = await query(`select id, email, role, status from users where id = $1`, [targetId]);
+  const { rows } = await query(
+    `select id, email, role, status, is_email_verified from users where id = $1`,
+    [targetId]
+  );
   const target = rows[0];
   if (!target) throw notFound('That account could not be found');
 
+  if (patch.role === 'admin') {
+    if (!target.is_email_verified) {
+      throw badRequest('Verify this account\'s email address before granting administrator access');
+    }
+    if (target.status !== 'active') {
+      throw badRequest('Reactivate this account before granting administrator access');
+    }
+  }
   if (patch.role && target.role === 'admin' && patch.role !== 'admin') {
     const { rows: admins } = await query(
       `select count(*)::int as n from users where role = 'admin' and status = 'active'`

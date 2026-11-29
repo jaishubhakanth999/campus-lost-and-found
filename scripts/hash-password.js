@@ -55,7 +55,7 @@ function ask(question, { hidden = false } = {}) {
   console.log(`insert into users (name, email, password_hash, role, is_email_verified, email_verified_at)
 values (
   'Portal Administrator',
-  'jaishubhakanth.m-29@scds.saiuniversity.edu.in',
+  'admin@your-university.edu.in',
   '${hash}',
   'admin',
   true,

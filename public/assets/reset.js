@@ -67,8 +67,9 @@
 
     const password = resetForm.elements.password.value;
     const confirm = resetForm.elements.confirm.value;
-    if (password.length < 8) {
-      setAlert(alertBox, 'Use at least 8 characters, mixing upper case, lower case, numbers and a symbol.');
+    const policy = window.CC.passwordPolicy(password, 'student');
+    if (!policy.ok) {
+      setAlert(alertBox, 'That password is too easy to guess. ' + (policy.hints[0] || 'Use a longer password.'));
       return;
     }
     if (password !== confirm) {

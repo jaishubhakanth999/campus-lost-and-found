@@ -21,6 +21,35 @@ const claimRoutes = require('./routes/claims');
 const adminRoutes = require('./routes/admin');
 const fileRoutes = require('./routes/files');
 
+/**
+ * True only when the request path resolves to a file under <uploadRoot>/public.
+ *
+ * Decoding is repeated because express.static decodes again after this check:
+ * %70rivate and %2570rivate must both be rejected. path.resolve collapses ".."
+ * and "." exactly as the static handler will.
+ */
+function isPublicUploadPath(rawPath, uploadRoot) {
+  let decoded = String(rawPath || '');
+  for (let i = 0; i < 4; i += 1) {
+    let next;
+    try {
+      next = decodeURIComponent(decoded);
+    } catch {
+      return false; // malformed encoding: refuse rather than guess
+    }
+    if (next === decoded) break;
+    decoded = next;
+  }
+  // A NUL or a backslash never appears in a legitimate key.
+  if (decoded.includes('\0') || decoded.includes('\\')) return false;
+
+  const root = path.resolve(uploadRoot);
+  const publicRoot = path.join(root, 'public');
+  const normalised = path.posix.normalize('/' + decoded.replace(/^\/+/, '').replace(/\\/g, '/'));
+  const target = path.resolve(root, '.' + normalised);
+  return target === publicRoot || target.startsWith(publicRoot + path.sep);
+}
+
 function createApp() {
   const cfg = getConfig();
   const app = express();
@@ -127,7 +156,12 @@ function createApp() {
   // Claim evidence lives under the same root but is NEVER served from here:
   // it is reachable only through /api/files/private/* which checks the caller.
   app.use('/uploads', (req, res, next) => {
-    if (/^\/+private(\/|$)/i.test(req.path)) {
+    // Allowlist, not denylist. The old check tested req.path while it was still
+    // percent-encoded, so /uploads/%70rivate/… and /uploads/./private/… both got
+    // past it and express.static then decoded and served the file. Here the
+    // request is decoded repeatedly (double-encoding too), normalised, resolved
+    // against the upload root, and only paths inside <root>/public are served.
+    if (!isPublicUploadPath(req.path, cfg.LOCAL_UPLOAD_DIR)) {
       return res.status(404).json({ error: { code: 'not_found', message: 'Not found' } });
     }
     return next();

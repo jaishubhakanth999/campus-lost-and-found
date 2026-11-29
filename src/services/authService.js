@@ -22,6 +22,7 @@
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { query, withTransaction } = require('../db/pool');
+const audit = require('./auditService');
 const { getConfig } = require('../config/env');
 const {
   AppError,
@@ -256,48 +257,57 @@ async function verifyOtp({ email, code, purpose, ip = null, userAgent = null }) 
     throw badRequest('That code is invalid or has expired. Request a new one.');
   }
 
-  if (new Date(otp.expires_at) <= new Date()) {
-    await query(`update otp_codes set consumed_at = now() where id = $1`, [otp.id]);
-    await recordAuthEvent({
-      userId: user.id,
-      email: user.email,
-      event: 'otp_expired',
-      outcome: 'failure',
-      reason: purpose,
-      ip,
-      userAgent,
-    });
-    throw badRequest('That code has expired. Request a new one.');
-  }
+  // The attempt is spent BEFORE the code is compared, and the spend is the
+  // atomic UPDATE. Previously the budget was read, checked, and only a wrong
+  // guess incremented it — so a burst of parallel guesses all saw attempts = 0,
+  // all passed the check, and each got a free guess. Now the row lock serialises
+  // them and only max_attempts of them ever reach verifyCode.
+  const claimed = await query(
+    `update otp_codes
+        set attempts = attempts + 1
+      where id = $1
+        and consumed_at is null
+        and expires_at > now()
+        and attempts < max_attempts
+      returning attempts, max_attempts, code_hash`,
+    [otp.id]
+  );
 
-  if (otp.attempts >= otp.max_attempts) {
-    await query(`update otp_codes set consumed_at = now() where id = $1`, [otp.id]);
+  if (!claimed.rowCount) {
+    const state = await query(`select expires_at, attempts, max_attempts from otp_codes where id = $1`, [otp.id]);
+    const row = state.rows[0];
+    if (row && new Date(row.expires_at) <= new Date()) {
+      await query(`update otp_codes set consumed_at = now() where id = $1`, [otp.id]);
+      await recordAuthEvent({
+        userId: user.id,
+        email: user.email,
+        event: 'otp_expired',
+        outcome: 'failure',
+        reason: purpose,
+        ip,
+        userAgent,
+      });
+      throw badRequest('That code has expired. Request a new one.');
+    }
     throw tooMany('Too many incorrect attempts. Request a new code.');
   }
 
-  if (!verifyCode(code, otp.code_hash, purpose)) {
-    // Atomic increment: parallel guesses can no longer overwrite each other's
-    // counter (F2), and the row is burned when the budget is spent.
-    const bumped = await query(
-      `update otp_codes
-          set attempts = attempts + 1,
-              consumed_at = case when attempts + 1 >= max_attempts then now() else consumed_at end
-        where id = $1 and consumed_at is null
-        returning attempts, max_attempts`,
-      [otp.id]
-    );
-    const attempts = bumped.rows[0] ? bumped.rows[0].attempts : otp.max_attempts;
-    const exhausted = attempts >= otp.max_attempts;
+  if (!verifyCode(code, claimed.rows[0].code_hash, purpose)) {
+    const attempts = claimed.rows[0].attempts;
+    const exhausted = attempts >= claimed.rows[0].max_attempts;
     await recordAuthEvent({
       userId: user.id,
       email: user.email,
       event: 'otp_failed',
       outcome: 'failure',
-      reason: `incorrect code (${attempts}/${otp.max_attempts})`,
+      reason: `incorrect code (${attempts}/${claimed.rows[0].max_attempts})`,
       ip,
       userAgent,
     });
-    if (exhausted) throw tooMany('Too many incorrect attempts. Request a new code.');
+    if (exhausted) {
+      await query(`update otp_codes set consumed_at = now() where id = $1 and consumed_at is null`, [otp.id]);
+      throw tooMany('Too many incorrect attempts. Request a new code.');
+    }
     throw badRequest(`That code is incorrect. ${otp.max_attempts - attempts} attempt(s) left.`);
   }
 
@@ -842,6 +852,21 @@ async function changePassword(userId, { currentPassword, newPassword, keepSessio
   const hash = await bcrypt.hash(newPassword, bcryptRounds());
   await query(`update users set password_hash = $2 where id = $1`, [userId, hash]);
   const revoked = await revokeAllSessions(userId, keepSessionRowId);
+
+  // The highest-value takeover action was invisible: no audit row, no auth event.
+  await recordAuthEvent({
+    userId,
+    event: 'password_reset_completed',
+    outcome: 'success',
+    reason: `password changed; ${revoked} other session(s) revoked`,
+  });
+  await audit.record({
+    actor: { id: userId },
+    action: 'password.changed',
+    targetType: 'user',
+    targetId: userId,
+    details: { otherSessionsRevoked: revoked },
+  }).catch(() => {});
   return { updated: true, otherSessionsRevoked: revoked };
 }
 

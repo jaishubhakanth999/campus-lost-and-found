@@ -112,7 +112,14 @@ async function createItem({ user, data, processedImages = [] }) {
 
 async function listItems({ filters = {}, page = 1, limit = 12 }) {
   const params = [];
-  const where = [`i.moderation_status = 'approved'`, `i.status <> 'removed'`];
+  // Expiry is a read-time predicate. The sweep only sets status='closed', which
+  // every read path still treated as public, so an expired listing stayed
+  // browsable, searchable and fetchable by id indefinitely.
+  const where = [
+    `i.moderation_status = 'approved'`,
+    `i.status <> 'removed'`,
+    `(i.expires_at is null or i.expires_at > now())`,
+  ];
 
   if (filters.type) {
     params.push(filters.type);
@@ -136,12 +143,14 @@ async function listItems({ filters = {}, page = 1, limit = 12 }) {
   }
 
   const whereSql = `where ${where.join(' and ')}`;
+  // Always end with a unique column: created_at and occurred_on are not unique,
+  // so offset paging duplicated some rows and skipped others.
   const order =
     filters.sort === 'oldest'
-      ? 'i.created_at asc'
+      ? 'i.created_at asc, i.id asc'
       : filters.sort === 'recent'
-        ? 'i.occurred_on desc'
-        : 'i.created_at desc';
+        ? 'i.occurred_on desc, i.id desc'
+        : 'i.created_at desc, i.id desc';
 
   const countRes = await query(`select count(*)::int as n from items i ${whereSql}`, params);
   const total = countRes.rows[0].n;
@@ -237,11 +246,13 @@ async function listMine(userId) {
 async function publicStats() {
   const { rows } = await query(
     `select
-       count(*) filter (where status <> 'removed')::int as total,
-       count(*) filter (where type = 'lost' and status <> 'removed')::int as lost,
-       count(*) filter (where type = 'found' and status <> 'removed')::int as found,
+       count(*) filter (where status in ('open', 'claimed'))::int as total,
+       count(*) filter (where type = 'lost' and status in ('open', 'claimed'))::int as lost,
+       count(*) filter (where type = 'found' and status in ('open', 'claimed'))::int as found,
        count(*) filter (where status = 'returned')::int as returned
-     from items where moderation_status = 'approved'`
+     from items
+    where moderation_status = 'approved'
+      and (expires_at is null or expires_at > now())`
   );
   return rows[0];
 }
@@ -250,7 +261,9 @@ async function locationSuggestions() {
   const { rows } = await query(
     `select location, count(*)::int as n
        from items
-      where moderation_status = 'approved' and status <> 'removed'
+      where moderation_status = 'approved'
+        and status <> 'removed'
+        and (expires_at is null or expires_at > now())
       group by location order by n desc limit 20`
   );
   return rows.map((r) => r.location);
@@ -307,8 +320,28 @@ async function setStatus(id, user, nextStatus) {
       where item_id = $1 and status in ('pending', 'approved')`,
     [id]
   );
-  if (nextStatus === 'returned' && live.rowCount > 0) {
-    if (role !== 'admin') {
+  // Any move out of 'claimed' must settle the live claim, not only 'returned'.
+  // Reopening a claimed listing (admin: claimed -> open) used to leave the
+  // approved claim behind, so a second claim could be approved and completed for
+  // the same item.
+  // Closing an open listing that has a live claim strands it: decide() needs the
+  // item to be 'open', complete() needs 'approved'. Treat 'closed' as terminal too.
+  if (nextStatus === 'closed' && live.rowCount > 0 && role !== 'admin') {
+    throw conflict('This listing has an open claim. Decide the claim before closing the listing.');
+  }
+
+  if (nextStatus === 'returned' && live.rowCount > 0 && role !== 'admin') {
+    throw conflict(
+      'This listing has an open claim. Complete the claim from your dashboard (or ask an administrator) instead of marking it returned directly.'
+    );
+  }
+
+  const leavingClaimed = item.status === 'claimed' && nextStatus !== 'claimed';
+  if (leavingClaimed && live.rowCount > 0 && nextStatus !== 'returned' && role !== 'admin') {
+    throw conflict('This listing has an open claim. Ask an administrator to reopen it.');
+  }
+  if (leavingClaimed && live.rowCount > 0) {
+    if (nextStatus === 'returned' && role !== 'admin') {
       throw conflict(
         'This listing has an open claim. Complete the claim from your dashboard (or ask an administrator) instead of marking it returned directly.'
       );
@@ -316,29 +349,43 @@ async function setStatus(id, user, nextStatus) {
     await withTransaction(async (client) => {
       await client.query(
         `update claims
-            set status = case when status = 'approved' then 'completed' else 'rejected' end,
-                decision_note = coalesce(decision_note, 'Listing marked returned by an administrator'),
+            set status = case
+                          when status = 'approved' and $2 = 'returned' then 'completed'
+                          else 'rejected'
+                        end,
+                decision_note = coalesce(decision_note, $3),
                 decided_at = coalesce(decided_at, now()),
-                completed_at = case when status = 'approved' then now() else completed_at end
+                completed_at = case when status = 'approved' and $2 = 'returned' then now() else completed_at end
           where item_id = $1 and status in ('pending', 'approved')`,
-        [id]
+        [id, nextStatus, nextStatus === 'returned'
+          ? 'Listing marked returned by an administrator'
+          : 'Listing reopened by an administrator']
       );
-      await client.query(
-        `update items set status = $2, returned_at = now() where id = $1`,
-        [id, nextStatus]
+      const forced = await client.query(
+        `update items set status = $2, returned_at = now() where id = $1 and status = $3`,
+        [id, nextStatus, item.status]
       );
+      if (!forced.rowCount) {
+        throw conflict('This listing changed while you were editing it. Reload and try again.');
+      }
     });
     return getItem(id, { viewer: user });
   }
 
-  await query(
+  // Guarded by the status we validated against: if a claim approval changed the
+  // item's status in the meantime, this updates nothing and we say so instead of
+  // overwriting the newer state.
+  const { rowCount } = await query(
     `update items
         set status = $2,
             returned_at = case when $2 = 'returned' then now() else returned_at end,
             closed_at = case when $2 = 'closed' then now() else closed_at end
-      where id = $1`,
-    [id, nextStatus]
+      where id = $1 and status = $3`,
+    [id, nextStatus, item.status]
   );
+  if (!rowCount) {
+    throw conflict('This listing changed while you were editing it. Reload and try again.');
+  }
   return getItem(id, { viewer: user });
 }
 
@@ -356,8 +403,10 @@ async function removeItem(id, user) {
       [id]
     );
     await client.query(
-      `update claims set status = 'rejected', decision_note = coalesce(decision_note, 'Listing removed')
-        where item_id = $1 and status = 'pending'`,
+      `update claims set status = 'rejected',
+                        decision_note = coalesce(decision_note, 'Listing removed'),
+                        decided_at = coalesce(decided_at, now())
+        where item_id = $1 and status in ('pending', 'approved')`,
       [id]
     );
   });

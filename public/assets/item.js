@@ -137,7 +137,11 @@
         document.getElementById('claimItemName').textContent = item.title + ' · ' + item.location;
         setAlert(claimAlert, '');
         claimForm.reset();
-        claimDialog.showModal();
+        if (typeof claimDialog.showModal === 'function') {
+          claimDialog.showModal();
+        } else {
+          claimDialog.setAttribute('open', '');
+        }
       });
     }
 
@@ -151,7 +155,11 @@
         editForm.elements.occurredTime.value = item.occurredTime || '';
         editForm.elements.description.value = item.description;
         setAlert(editAlert, '');
-        editDialog.showModal();
+        if (typeof editDialog.showModal === 'function') {
+          editDialog.showModal();
+        } else {
+          editDialog.setAttribute('open', '');
+        }
       });
     }
 

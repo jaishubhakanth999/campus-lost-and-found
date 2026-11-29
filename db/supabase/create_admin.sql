@@ -19,8 +19,8 @@
 
 insert into users (name, email, password_hash, role, is_email_verified, email_verified_at, status)
 values (
-  'Jai Shubhakanth Mangali',
-  'jaishubhakanth.m-29@scds.saiuniversity.edu.in',
+  'Portal Administrator',
+  'admin@your-university.edu.in',   -- replace with the real administrator address
   'PASTE_BCRYPT_HASH_HERE',   -- <<< replace this, and only this
   'admin',
   true,

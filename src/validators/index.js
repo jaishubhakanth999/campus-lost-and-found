@@ -39,7 +39,13 @@ const dateOnly = z
     const d = new Date(`${v}T00:00:00Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
   }, 'That date does not exist')
-  .refine((v) => new Date(`${v}T23:59:59Z`) <= new Date(Date.now() + 24 * 3600 * 1000), 'The date cannot be in the future');
+  // Compared against today in IST, not UTC. Between 00:00 and 05:30 IST, "today"
+  // in India is still yesterday in UTC, so the client's own pre-filled date was
+  // rejected as being in the future.
+  .refine(
+    (v) => v <= new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
+    'The date cannot be in the future'
+  );
 
 const timeOnly = z
   .string()

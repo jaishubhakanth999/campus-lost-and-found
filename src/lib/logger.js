@@ -9,7 +9,11 @@
  */
 
 const LEVELS = { debug: 10, info: 20, warn: 30, error: 40, silent: 100 };
-const SECRET_KEYS = /(pass(word)?|otp|code|token|secret|authorization|cookie|hash|pepper|service_role)/i;
+// Matched against the whole key name, not as a substring: `code` and `statusCode`
+// are diagnostics (SQLSTATE, HTTP status) and were being destroyed, while `to`
+// and `detail` — which carry student email addresses — passed through untouched.
+const SECRET_KEYS = /^(password|passwordhash|newpassword|currentpassword|otp|otpcode|code_hash|token|accesstoken|refreshtoken|secret|authorization|cookie|hash|pepper|service_role|apikey|api_key)$/i;
+const PII_KEYS = /^(to|email|recipient|detail|user_agent|ip)$/i;
 
 function currentLevel() {
   const lvl = process.env.LOG_LEVEL || 'info';

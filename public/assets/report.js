@@ -109,6 +109,13 @@
       return;
     }
 
+    if (typeof cameraDialog.showModal !== 'function') {
+      // iOS Safari < 15.4 and Firefox < 98 have no HTMLDialogElement; the call
+      // used to throw inside an async handler and leave the button dead.
+      setAlert(alertBox, 'Live camera preview is not supported in this browser — choose a photo instead.', 'info');
+      if (mobileCameraInput) mobileCameraInput.click();
+      return;
+    }
     cameraDialog.showModal();
     captureBtn.disabled = true;
     try {

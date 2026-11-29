@@ -89,12 +89,21 @@ async function submit({ user, itemId, message, processedImages = [] }) {
 
   let claim;
   try {
+    // The item's state is re-checked inside the INSERT. Between the read above
+    // and this statement the owner may have approved another claim; without the
+    // predicate a pending claim lands on an item that is no longer open and can
+    // never be approved.
     const inserted = await query(
       `insert into claims (item_id, claimant_id, message, evidence)
-       values ($1, $2, $3, $4::jsonb)
+       select $1, $2, $3, $4::jsonb
+        where exists (
+          select 1 from items
+           where id = $1 and status = 'open' and moderation_status = 'approved'
+        )
        returning id`,
       [itemId, user.id, message.trim(), JSON.stringify(evidence)]
     );
+    if (!inserted.rowCount) throw conflict('This item is no longer open for claims');
     claim = inserted.rows[0];
   } catch (err) {
     // F18: the images were already written to the private bucket; remove them so
@@ -285,7 +294,18 @@ async function withdraw({ claimId, user }) {
   if (!claim) throw notFound('That claim could not be found');
   if (claim.claimant_id !== user.id) throw forbidden('You can only withdraw your own claim');
   if (claim.status !== 'pending') throw conflict(`This claim is already ${claim.status}`);
-  await query(`update claims set status = 'withdrawn' where id = $1`, [claimId]);
+  // The status is re-checked in the UPDATE itself. Between the read above and
+  // this write the owner may have approved the claim; without the predicate this
+  // would silently overwrite 'approved' and leave the item stranded in 'claimed'.
+  const { rowCount } = await query(
+    `update claims
+        set status = 'withdrawn',
+            decided_at = now(),
+            decision_note = coalesce(decision_note, 'Withdrawn by the claimant')
+      where id = $1 and claimant_id = $2 and status = 'pending'`,
+    [claimId, user.id]
+  );
+  if (!rowCount) throw conflict('This claim was just decided and can no longer be withdrawn');
   return { withdrawn: true };
 }
 
@@ -302,10 +322,14 @@ async function proposeHandover({ claimId, user, place, at }) {
   }
   if (claim.status !== 'approved') throw conflict('Only an approved claim can be handed over');
 
-  await query(
-    `update claims set handover_place = $2, handover_at = $3 where id = $1`,
+  const moved = await query(
+    `update claims set handover_place = $2, handover_at = $3
+      where id = $1 and status = 'approved'`,
     [claimId, place, at || null]
   );
+  if (!moved.rowCount) {
+    throw conflict('This claim was completed while you were arranging the handover');
+  }
 
   const { rows: claimantRows } = await query(`select name, email from users where id = $1`, [
     claim.claimant_id,
@@ -340,6 +364,10 @@ async function complete({ claimId, user, ip = null }) {
     );
     const claim = rows[0];
     if (!claim) throw notFound('That claim could not be found');
+    // Either party may confirm a handover: the owner when they hand it over, the
+    // claimant when they receive it. Restricting this to the owner was
+    // considered and rejected — it strands a claimant whose owner has gone quiet.
+    // The actor is recorded on the audit row instead.
     const isParty = claim.owner_id === user.id || claim.claimant_id === user.id;
     if (!isParty && user.role !== 'admin') throw forbidden();
     if (claim.status !== 'approved') {

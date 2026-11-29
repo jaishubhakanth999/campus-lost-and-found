@@ -1,7 +1,7 @@
 # Security contact for CampusConnect (Sai University lost & found)
 # This site is a student-built campus tool, not a commercial service.
 
-Contact: mailto:jaishubhakanth.m-29@scds.saiuniversity.edu.in
+Contact: mailto:security@your-university.edu.in
 Contact: https://campus-lost-and-found2.onrender.com/
 Expires: 2027-12-31T23:59:00.000Z
 Preferred-Languages: en, ta, te, hi

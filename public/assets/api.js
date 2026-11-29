@@ -243,6 +243,12 @@
 
   function setAlert(el, message, kind) {
     if (!el) return;
+    // Without a live region the message is visible but silent: every error in the
+    // app was announced nowhere, while successes used the one live toast host.
+    if (!el.getAttribute('role')) {
+      el.setAttribute('role', kind === 'success' ? 'status' : 'alert');
+      el.setAttribute('aria-atomic', 'true');
+    }
     if (!message) {
       el.hidden = true;
       el.textContent = '';

@@ -542,8 +542,9 @@
 
       const currentPassword = form.elements.currentPassword.value;
       const newPassword = form.elements.newPassword.value;
-      if (newPassword.length < 12) {
-        setAlert(alertBox, 'Administrator passwords need at least 12 characters.');
+      const policy = window.CC.passwordPolicy(newPassword, 'admin');
+      if (!policy.ok) {
+        setAlert(alertBox, 'That password is too easy to guess. ' + (policy.hints[0] || 'Use a longer password.'));
         return;
       }
 

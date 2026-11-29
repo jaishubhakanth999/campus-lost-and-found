@@ -270,10 +270,13 @@ test('a claim cannot be completed once the listing was removed', async () => {
     .set('Authorization', `Bearer ${owner.token}`);
   assert.equal(complete.status, 409, 'a removed listing must not produce a completed claim');
 
-  // the two records still agree
-  const claimRow = await query(`select status from claims where id = $1`, [created.body.claim.id]);
+  // Removing a listing now cancels its live claims outright: an 'approved' claim
+  // on a removed item is a state nothing can leave (complete refuses, decide
+  // refuses, withdraw refuses), which is how claims used to get stranded.
+  const claimRow = await query(`select status, decision_note from claims where id = $1`, [created.body.claim.id]);
   const itemRow = await query(`select status from items where id = $1`, [itemId]);
-  assert.equal(claimRow.rows[0].status, 'approved');
+  assert.equal(claimRow.rows[0].status, 'rejected', 'removal must close the approved claim');
+  assert.match(String(claimRow.rows[0].decision_note), /removed/i);
   assert.equal(itemRow.rows[0].status, 'removed');
 });
 
