@@ -77,7 +77,7 @@ Render can generate.
 |---|---|
 | `DATABASE_URL` | Supabase → Settings → Database → Connection string (URI) |
 | `ALLOWED_EMAIL_DOMAINS` | the confirmed university domain, e.g. `saiuniversity.edu.in` |
-| `APP_URL` | your service URL, e.g. `https://campus-lost-and-found2.onrender.com` |
+| `APP_URL` | your service URL, e.g. `https://campus-lost-and-found-2-nz6o.onrender.com` |
 | `CORS_ORIGINS` | leave empty — one origin needs no CORS |
 | `MAIL_FROM`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | Brevo (below) or another provider |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Settings → **API Keys** (`sb_secret_…` on new projects, `service_role` JWT on older ones — both work) |
