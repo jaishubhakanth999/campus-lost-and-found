@@ -13,6 +13,7 @@
     "db:check": "node scripts/check-db.js",
     "mail:test": "node scripts/test-email.js",
     "otp:reveal": "node scripts/reveal-otp.js",
+    "seed:demo": "node scripts/seed-demo.js",
     "create-admin": "node scripts/create-admin.js",
     "test": "node scripts/run-tests.js",
     "test:verbose": "node scripts/run-tests.js",

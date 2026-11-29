@@ -103,3 +103,41 @@ The database stores only an HMAC of the code, keyed by `OTP_PEPPER`, so a plain
 `otp:reveal` requires the pepper, which together with `DATABASE_URL` already
 implies full database control — it grants no access you do not already have. It is
 a local script, never an endpoint, for exactly that reason.
+
+## Demo data — accounts, listings and a known code
+
+```bash
+DATABASE_URL='postgresql://…' OTP_PEPPER='…' npm run seed:demo
+```
+
+Creates five accounts, six listings across categories and one pending claim, then
+prints this:
+
+| Role | Email | Password |
+|---|---|---|
+| admin | `demo.admin@saiuniversity.edu.in` | `DemoAdmin#2026` |
+| student | `demo.asha@saiuniversity.edu.in` | `DemoStudent#2026` |
+| student | `demo.vikram@saiuniversity.edu.in` | `DemoStudent#2026` |
+| student | `demo.meera@saiuniversity.edu.in` | `DemoStudent#2026` |
+| student | `demo.rohit@saiuniversity.edu.in` | `DemoStudent#2026` |
+
+**One-time code: `246810`**, valid 30 minutes, single use.
+
+### The order matters
+
+Signing in mints a *fresh random* code and supersedes the seeded one, so:
+
+1. `POST /api/auth/login` (or `/api/auth/admin/login`) — this creates the live row
+2. `npm run seed:demo -- --otp-only` — stamps `246810` onto that live row
+3. `POST /api/auth/verify-otp` with `246810`
+
+`--otp-only` skips accounts and listings and only re-stamps the codes, so it is
+fast to run between steps 1 and 3. Repeat it whenever a code expires or is spent.
+
+### Safety
+
+- Re-running is idempotent: accounts are upserted, listings matched by title and
+  owner, codes replaced rather than duplicated.
+- It **refuses to run** if the database holds non-demo accounts, because these
+  passwords are public. `--force` overrides — only on a test database.
+- `--no-otp` skips the code if you only want the data.
