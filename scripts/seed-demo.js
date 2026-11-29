@@ -101,8 +101,10 @@ function assertRealDatabaseUrl(value) {
 }
 
 async function seedDemo(db, options = {}) {
-  // The CLI passes --otp-only; an importer can pass { otpOnly: true }.
+  // The CLI passes --otp-only / --email; an importer can pass the same options.
   const OTP_ONLY = Boolean(options.otpOnly) || args.includes('--otp-only');
+  const onlyEmail = options.email || (args.includes('--email') ? args[args.indexOf('--email') + 1] : null);
+  const onlyPurpose = options.purpose || (args.includes('--purpose') ? args[args.indexOf('--purpose') + 1] : null);
   if (!process.env.OTP_PEPPER) {
     throw new Error('OTP_PEPPER must be set: the demo code is hashed with it.');
   }
@@ -123,9 +125,9 @@ async function seedDemo(db, options = {}) {
     // ---- accounts -----------------------------------------------------------
     const ids = {};
     if (OTP_ONLY) {
-      const { rows } = await client.query(
-        `select id, email, role from users where email like 'demo.%@saiuniversity.edu.in'`
-      );
+      const { rows } = onlyEmail
+        ? await client.query(`select id, email, role from users where lower(email) = lower($1)`, [onlyEmail])
+        : await client.query(`select id, email, role from users where email like 'demo.%@saiuniversity.edu.in'`);
       if (!rows.length) {
         console.error('No demo accounts yet — run without --otp-only first.');
         process.exit(1);
@@ -185,8 +187,11 @@ async function seedDemo(db, options = {}) {
     // ---- a known one-time code ---------------------------------------------
     let otpNote = 'skipped (--no-otp)';
     if (!NO_OTP) {
-      for (const account of ACCOUNTS) {
-        const purpose = account.role === 'admin' ? 'admin_login' : 'login';
+      const targets = onlyEmail
+        ? Object.entries(ids).map(([email, id]) => ({ email, id, role: email.includes('admin') ? 'admin' : 'student' }))
+        : ACCOUNTS.map((a) => ({ ...a, id: ids[a.email] }));
+      for (const account of targets) {
+        const purpose = onlyPurpose || (account.role === 'admin' ? 'admin_login' : 'login');
         // Replace whatever is live rather than adding a second row: signing in
         // mints a fresh random code, and this is how you get the demo one back.
         const updated = await client.query(
@@ -196,13 +201,13 @@ async function seedDemo(db, options = {}) {
                   attempts = 0,
                   consumed_at = null
             where user_id = $1 and purpose = $2 and consumed_at is null`,
-          [ids[account.email], purpose, hashCode(DEMO_CODE, purpose), String(OTP_MINUTES)]
+          [account.id, purpose, hashCode(DEMO_CODE, purpose), String(OTP_MINUTES)]
         );
         if (!updated.rowCount) {
           await client.query(
             `insert into otp_codes (user_id, purpose, code_hash, expires_at, max_attempts)
              values ($1, $2, $3, now() + ($4 || ' minutes')::interval, 5)`,
-            [ids[account.email], purpose, hashCode(DEMO_CODE, purpose), String(OTP_MINUTES)]
+            [account.id, purpose, hashCode(DEMO_CODE, purpose), String(OTP_MINUTES)]
           );
         }
       }

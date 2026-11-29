@@ -1,143 +1,91 @@
-# CampusConnect — Postman collection
+# CampusConnect — Postman
 
-`CampusConnect-API.postman_collection.json` — 44 requests, six folders, every route
-the API exposes.
+Two files, both generated from the routers in `src/routes/`:
+
+| File | What it is |
+|---|---|
+| `CampusConnect-API.postman_collection.json` | 41 requests in 6 folders |
+| `CampusConnect.postman_environment.json` | the live environment (baseUrl, demo accounts, the code) |
+| `CampusConnect-local.postman_environment.json` | the same, pointed at `localhost:3000` |
 
 ## Import
 
-Postman → **Import** → drop the file in. It creates **CampusConnect API** in your
-collections.
+Postman → **Import** → drop **both** files in → top-right dropdown → pick
+**CampusConnect — live**.
 
-## The one thing that breaks it
+The collection works on its own, but without the environment the `{{ownerEmail}}`,
+`{{otpCode}}` and `{{handoffAt}}` variables are empty and everything 401s.
 
-`baseUrl` **already ends in `/api`**:
+## Verified, not assumed
+
+`npm run postman:run` executes all 41 requests against a real instance (PGlite,
+seeded) and asserts each status. It runs in CI on every push, so the collection
+cannot drift away from the API.
 
 ```
-https://campus-lost-and-found-2-nz6o.onrender.com/api
+41/41 requests matched their expected status
 ```
 
-Every request is written as `{{baseUrl}}/health`, `{{baseUrl}}/auth/login`. If you
-paste a host *without* `/api`, or add `/api` to a request path, everything answers
-404. That was the cause of the 28 red results in the first run.
+## Run it in Postman
 
-## Variables to fill
+1. `npm run seed:demo` — creates the accounts, listings and the code `246810`.
+2. **1 · Auth → Login (owner)** → then run `npm run seed:demo -- --otp-only`
+   → then **Verify OTP**. Signing in mints a fresh random code, so the stamper has
+   to run in between. (The Collection Runner does this automatically.)
+3. Continue down the folders. Tokens and ids fill themselves in.
 
-Collection → **Variables** tab.
+Or skip Postman entirely and run the whole thing from a terminal:
 
-| Variable | What to put | When |
-|---|---|---|
-| `baseUrl` | `https://campus-lost-and-found-2-nz6o.onrender.com/api` | already set — change only if the host moves |
-| `studentEmail` | a real `@saiuniversity.edu.in` address you can read | before Auth |
-| `studentPassword` | 8+ chars, mixed case, a number, a symbol (e.g. `CampusLife#2026`) | before Auth |
-| `otpCode` | the 6 digits from the email, or from `tmp/mail-outbox/*.html` locally | between Login and Verify |
-| `adminEmail` | your administrator address | before Admin |
-| `adminPassword` | that account's password | before Admin |
-| `adminOtpCode` | the 6 digits from the admin sign-in email | between Admin login and Admin verify |
-| `resetToken` | the token from the password-reset email | only for Reset password |
-| `itemId` | **saved automatically** by *Create item* | — |
-| `claimId` | **saved automatically** by *Claim an item* | — |
-| `token` | **saved automatically** by *Verify OTP* | — |
-| `adminToken` | **saved automatically** by *Admin verify OTP* | — |
-| `userId`, `sessionId`, `evidenceKey` | copy from an Admin list response | only for those requests |
+```bash
+npm run postman:run
+```
 
-Leave the automatic ones empty. The test scripts fill them.
+## The two identities
 
-## Run order
+Nobody may claim their own listing, so the collection signs in twice:
 
-1. **0 · Health** → *Health check*. Expect `200` with `database.connected: true`.
-   A `503` means the free instance is asleep — wait 30 seconds and retry.
-2. **1 · Auth** → *Login* → read the code → paste into `otpCode` → *Verify OTP*.
-   This saves `{{token}}`; every request after it is authenticated.
-3. **2 · Items** → *Create item* saves `{{itemId}}` → *Get item* → *Edit* → *Status*.
-4. **3 · Claims** → *Claim an item* saves `{{claimId}}` → *Decide* → *Handover* → *Complete*.
-5. **4 · Admin** → *Admin login* → paste `adminOtpCode` → *Admin verify OTP* saves
-   `{{adminToken}}` → everything else in the folder.
-6. **5 · Files** → needs `evidenceKey` from *Evidence links*.
+- **owner** — `demo.asha@saiuniversity.edu.in`, creates items, decides claims
+- **claimant** — `demo.vikram@saiuniversity.edu.in`, files the claim
 
-## Expected statuses (not everything is 200)
+Both use `DemoStudent#2026`. The administrator is
+`demo.admin@saiuniversity.edu.in` / `DemoAdmin#2026`.
+
+## Folders
+
+| Folder | What it covers |
+|---|---|
+| 0 · Health | health + public stats (no token) |
+| 1 · Auth | login → verify for both identities, profile, sessions |
+| 2 · Items | list, create, get, edit; a second listing for moderation |
+| 3 · Claims | claim, list, decide, handover, complete |
+| 4 · Admin | login → verify, overview, users, sessions, events, moderation, audit |
+| 5 · Edge cases | each expects a specific error: 401, 403, 400, 404 |
+
+## Statuses that are correct
 
 | Situation | Status |
 |---|---|
-| Wrong or missing token | `401` |
-| Valid token, wrong role (student calling `/admin/*`) | `403` |
-| Validation failed (short title, bad category, weak password) | `400` with `error.fields` |
+| No or bad token | `401` |
+| Valid token, wrong role | `403` |
+| Validation failed | `400` with `error.fields` |
 | Email already registered | `409` |
-| Wrong password, or unknown account | `401` — deliberately identical |
-| Too many OTP attempts or resends | `429` with `retryAfter` |
-| Mail provider down | `503` `mail_unavailable` |
-| Storage provider down | `502` `storage_failed` |
+| Non-university domain | `403` |
+| OTP cooldown or cap | `429` with `retryAfter` |
+| Mail provider down | `503 mail_unavailable` |
+| Storage provider down | `502 storage_failed` |
 
-## Notes
-
-- **Create item** and **Claim an item** are `multipart/form-data` because of the
-  optional image. In Postman, select the `image` / `evidence` row and pick a file;
-  leaving it empty is fine.
-- Categories are fixed: Electronics, Books, ID Cards, Bags, Clothing, Accessories,
-  Documents, Keys, Other.
-- `GET /api/items/:id` returns `404` for an item that does not exist — that is a
-  data 404, not a wrong path. Every path in this collection was verified against
-  the router.
-- The collection is generated by `scripts/build-postman.py` from the route
-  list; regenerate it after adding a route rather than editing the JSON by hand.
-
-## Getting the code when email is not arriving
-
-The database stores only an HMAC of the code, keyed by `OTP_PEPPER`, so a plain
-`SELECT` cannot show it. Three ways in:
-
-1. **Locally** — set `MAIL_TRANSPORT=file` in `.env`. The message is written to
-   `tmp/mail-outbox/<timestamp>-<email>.html`; open it and read the six digits.
-   This is the intended development path and needs no mail provider.
-2. **Against the live database** — with the same `DATABASE_URL` and `OTP_PEPPER`
-   Render uses:
-
-   ```bash
-   DATABASE_URL='postgresql://…' OTP_PEPPER='…' \
-     npm run otp:reveal you@saiuniversity.edu.in
-   ```
-
-   It prints the live code, its remaining life and the attempts used. The code is
-   single-use, so reading it weakens nothing.
-3. **Permanently** — fix mail (`npm run mail:test you@example.com`).
-
-`otp:reveal` requires the pepper, which together with `DATABASE_URL` already
-implies full database control — it grants no access you do not already have. It is
-a local script, never an endpoint, for exactly that reason.
-
-## Demo data — accounts, listings and a known code
+## Regenerate after adding a route
 
 ```bash
-DATABASE_URL='postgresql://…' OTP_PEPPER='…' npm run seed:demo
+npm run postman:build     # rewrites both the collection and the environments
+npm run postman:run       # proves it still passes
 ```
 
-Creates five accounts, six listings across categories and one pending claim, then
-prints this:
+## Demo data and OTPs
 
-| Role | Email | Password |
-|---|---|---|
-| admin | `demo.admin@saiuniversity.edu.in` | `DemoAdmin#2026` |
-| student | `demo.asha@saiuniversity.edu.in` | `DemoStudent#2026` |
-| student | `demo.vikram@saiuniversity.edu.in` | `DemoStudent#2026` |
-| student | `demo.meera@saiuniversity.edu.in` | `DemoStudent#2026` |
-| student | `demo.rohit@saiuniversity.edu.in` | `DemoStudent#2026` |
-
-**One-time code: `246810`**, valid 30 minutes, single use.
-
-### The order matters
-
-Signing in mints a *fresh random* code and supersedes the seeded one, so:
-
-1. `POST /api/auth/login` (or `/api/auth/admin/login`) — this creates the live row
-2. `npm run seed:demo -- --otp-only` — stamps `246810` onto that live row
-3. `POST /api/auth/verify-otp` with `246810`
-
-`--otp-only` skips accounts and listings and only re-stamps the codes, so it is
-fast to run between steps 1 and 3. Repeat it whenever a code expires or is spent.
-
-### Safety
-
-- Re-running is idempotent: accounts are upserted, listings matched by title and
-  owner, codes replaced rather than duplicated.
-- It **refuses to run** if the database holds non-demo accounts, because these
-  passwords are public. `--force` overrides — only on a test database.
-- `--no-otp` skips the code if you only want the data.
+```bash
+npm run seed:demo                       # accounts, listings, claim, code 246810
+npm run seed:demo -- --otp-only         # re-stamp 246810 onto the live row
+npm run seed:demo -- --otp-only --email someone@saiuniversity.edu.in
+npm run otp:reveal someone@saiuniversity.edu.in   # read a code already triggered
+```

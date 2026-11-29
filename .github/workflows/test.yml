@@ -52,6 +52,11 @@ jobs:
         # on Node 20 and 22 (node --test tests/ breaks on 22).
         run: npm test
 
+      - name: Run the Postman collection against a local instance
+        # Proves the collection in postman/ actually passes, so it cannot drift
+        # away from the routes it documents.
+        run: node scripts/run-collection.js
+
       - name: Dependency audit (informational)
         continue-on-error: true
         run: npm audit --omit=dev
