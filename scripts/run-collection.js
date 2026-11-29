@@ -35,7 +35,9 @@ const { startDb, stopDb, loadApp, request } = require('../tests/helpers/db');
 const { query } = require('../src/db/pool');
 const { seedDemo, DEMO_CODE } = require('./seed-demo');
 
-const COLLECTION = path.join(__dirname, '..', 'postman', 'CampusConnect-API.postman_collection.json');
+const COLLECTION = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : path.join(__dirname, '..', 'postman', 'CampusConnect-API.postman_collection.json');
 
 function substitute(value, vars) {
   return String(value).replace(/\{\{(\w+)\}\}/g, (m, key) => (vars[key] !== undefined ? vars[key] : m));
@@ -56,8 +58,11 @@ function substitute(value, vars) {
     handoverAt: new Date(Date.now() + 86400000).toISOString(),
   };
 
+  // Only seed when the collection actually signs in; the public/401 collection
+  // needs no accounts at all.
+  const needsAccounts = JSON.stringify(collection).includes('/verify-otp');
   await startDb();
-  await seedDemo({ query });
+  if (needsAccounts) await seedDemo({ query });
   const app = loadApp();
 
   let pass = 0;

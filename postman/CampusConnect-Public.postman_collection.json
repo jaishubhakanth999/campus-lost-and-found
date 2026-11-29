@@ -1,0 +1,1969 @@
+{
+  "info": {
+    "name": "CampusConnect \u2014 public & 401",
+    "description": "No login, no OTP, no tokens.\n\nEvery request is deterministic: public endpoints return 200, and every\nprotected route returns 401 when called without a token. Use it to prove the\nAPI is up and that nothing is accidentally open.\n\nImport this file AND CampusConnect.postman_environment.json, then pick the\nenvironment. baseUrl already ends in /api.\n\nA 200 in folders 2-4 is a real security finding, not a passing test.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://campus-lost-and-found-2-nz6o.onrender.com/api",
+      "type": "string"
+    },
+    {
+      "key": "badToken",
+      "value": "not.a.real.jwt",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "1 \u00b7 Public \u2014 expect 200",
+      "description": "",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/health",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "404 means baseUrl is missing /api. 503 means the free instance is asleep \u2014 wait 30s and retry.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            200
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items/stats/public",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items",
+                "stats",
+                "public"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            200
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items?page=1&limit=12",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            200
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List items \u2014 filtered",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items?type=found&limit=5",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "found"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            200
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List items \u2014 search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items?search=wallet",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "wallet"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            200
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Security contact",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/security.txt",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "security.txt"
+              ]
+            },
+            "description": "Served at the site root, outside /api.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            200
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 \u00b7 Protected \u2014 expect 401 (no token)",
+      "description": "Every one of these must refuse an anonymous caller. A 200 here is a real security finding.",
+      "item": [
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/auth/me",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/auth/me",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nobody\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/auth/change-password",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "change-password"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"x\",\n  \"newPassword\": \"CampusLife#2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/auth/sessions",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sessions"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/auth/logout",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items/mine",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items",
+                "mine"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create item",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items"
+              ]
+            },
+            "description": "401 comes before upload validation \u2014 the token is checked first.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items/11111111-1111-4111-8111-111111111111",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items",
+                "11111111-1111-4111-8111-111111111111"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change item status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items/11111111-1111-4111-8111-111111111111/status",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items",
+                "11111111-1111-4111-8111-111111111111",
+                "status"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"closed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete item",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items/11111111-1111-4111-8111-111111111111",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items",
+                "11111111-1111-4111-8111-111111111111"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "File a claim",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": \"11111111-1111-4111-8111-111111111111\",\n  \"message\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My claims",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims/mine",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "mine"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claims received",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims/received",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "received"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get claim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims/11111111-1111-4111-8111-111111111111",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "11111111-1111-4111-8111-111111111111"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claim evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims/11111111-1111-4111-8111-111111111111/evidence",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "11111111-1111-4111-8111-111111111111",
+                "evidence"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Decide a claim",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims/11111111-1111-4111-8111-111111111111/decision",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "11111111-1111-4111-8111-111111111111",
+                "decision"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Withdraw a claim",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims/11111111-1111-4111-8111-111111111111/withdraw",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "11111111-1111-4111-8111-111111111111",
+                "withdraw"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propose handover",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims/11111111-1111-4111-8111-111111111111/handover",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "11111111-1111-4111-8111-111111111111",
+                "handover"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"place\": \"Desk\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete a claim",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/claims/11111111-1111-4111-8111-111111111111/complete",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "11111111-1111-4111-8111-111111111111",
+                "complete"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Private evidence file",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/files/private/11111111-1111-4111-8111-111111111111",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "files",
+                "private",
+                "11111111-1111-4111-8111-111111111111"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 \u00b7 Admin \u2014 expect 401 (no token)",
+      "description": "",
+      "item": [
+        {
+          "name": "Overview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/overview",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "overview"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/users",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update user",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/users/11111111-1111-4111-8111-111111111111",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "11111111-1111-4111-8111-111111111111"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"suspended\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/sessions",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "sessions"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke session",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/sessions/11111111-1111-4111-8111-111111111111/revoke",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "sessions",
+                "11111111-1111-4111-8111-111111111111",
+                "revoke"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Security events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/auth-events",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "auth-events"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/items",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "items"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Moderate item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/items/11111111-1111-4111-8111-111111111111/moderate",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "items",
+                "11111111-1111-4111-8111-111111111111",
+                "moderate"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"remove\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Force item status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/items/11111111-1111-4111-8111-111111111111/status",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "items",
+                "11111111-1111-4111-8111-111111111111",
+                "status"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"returned\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claims",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/claims",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "claims"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Decide claim",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/claims/11111111-1111-4111-8111-111111111111/decision",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "claims",
+                "11111111-1111-4111-8111-111111111111",
+                "decision"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/audit-logs",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "audit-logs"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 \u00b7 Bogus token \u2014 expect 401",
+      "description": "A token that is not a valid JWT must be rejected, not treated as anonymous on protected routes.",
+      "item": [
+        {
+          "name": "Me with a garbage token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/auth/me",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{badToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My items with a garbage token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items/mine",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items",
+                "mine"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{badToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin overview with a garbage token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/admin/overview",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "overview"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{badToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "x-expected-status": [
+            401
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 \u00b7 Input checks \u2014 400 / 404",
+      "description": "",
+      "item": [
+        {
+          "name": "Unknown item id \u2192 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items/11111111-1111-4111-8111-111111111111",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items",
+                "11111111-1111-4111-8111-111111111111"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            404
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed id \u2192 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items/not-a-uuid",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items",
+                "not-a-uuid"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            400
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown route \u2192 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/does-not-exist",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "does-not-exist"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            404
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad pagination \u2192 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items?limit=1000",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1000"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            400
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong method \u2192 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "https://campus-lost-and-found-2-nz6o.onrender.com/api/items",
+              "protocol": "https",
+              "host": [
+                "campus-lost-and-found-2-nz6o.onrender.com"
+              ],
+              "path": [
+                "api",
+                "items"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "x-expected-status": [
+            404
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

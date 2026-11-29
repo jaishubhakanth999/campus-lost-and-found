@@ -1,5 +1,30 @@
 # CampusConnect — Postman
 
+Two collections. **Start with the second one** if you do not want to sign in.
+
+## A · Public & 401 — no login, no OTP
+
+| File | |
+|---|---|
+| `CampusConnect-Public.postman_collection.json` | 46 requests |
+| `CampusConnect-Public.postman_environment.json` | live |
+| `CampusConnect-Public-local.postman_environment.json` | localhost |
+
+Every request is deterministic and needs no account:
+
+| Folder | Expect |
+|---|---|
+| 1 · Public | 200 — health, stats, item list, security.txt |
+| 2 · Protected | **401** for every route that needs a session |
+| 3 · Admin | **401** for every admin route |
+| 4 · Bogus token | **401** with a garbage JWT |
+| 5 · Input checks | 400 for malformed input, 404 for unknown ids |
+
+A 200 in folders 2–4 is a real security finding, not a passing test. Verified:
+**46/46**.
+
+## B · Full API — needs demo data
+
 Two files, both generated from the routers in `src/routes/`:
 
 | File | What it is |
