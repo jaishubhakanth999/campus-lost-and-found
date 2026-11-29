@@ -75,6 +75,7 @@
         body,
         credentials: 'omit',
         cache: 'no-store',
+        signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined,
       });
     } catch (err) {
       throw new ApiError(0, { message: 'Cannot reach the server. Check your connection.' });
@@ -111,9 +112,14 @@
 
     if (!response.ok) {
       const error = payload.error || payload;
-      if (response.status === 503) {
+      // 502/503/504 from the host arrive as an HTML page, not our JSON — which is
+      // what a free instance looks like while it wakes up. Say something useful
+      // instead of falling through to a generic "Something went wrong".
+      if ([502, 503, 504].includes(response.status)) {
         error.message =
-          error.message || 'The service is busy right now. Please try again in a moment.';
+          error.message ||
+          'The server is starting up. Please try again in about 30 seconds.';
+        error.code = error.code || 'server_starting';
       }
       throw new ApiError(response.status, error);
     }

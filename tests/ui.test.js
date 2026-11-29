@@ -574,3 +574,23 @@ test('the admin console meter uses the administrator floor', async () => {
   await tick();
   assert.match(meter.textContent, /Good to go/i);
 });
+
+test('a gateway error explains itself instead of "Something went wrong"', async () => {
+  const { window } = loadPage('auth.html');
+  // What a free Render instance returns while it wakes up: HTML, not our JSON.
+  window.fetch = async () => ({
+    ok: false,
+    status: 502,
+    headers: { get: () => 'text/html' },
+    json: async () => ({}),
+    text: async () => '<html><body>Bad Gateway</body></html>',
+  });
+  let message = null;
+  try {
+    await window.CC.api('/api/auth/register', { method: 'POST', body: { email: 'a@b.edu' } });
+  } catch (err) {
+    message = err.message;
+  }
+  assert.match(String(message), /starting up/i, 'got: ' + message);
+  assert.doesNotMatch(String(message), /Something went wrong/i);
+});

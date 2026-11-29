@@ -70,6 +70,7 @@ async function supabasePut(key, buffer, mime, bucket) {
   const { url, key: serviceKey } = supabaseConfig();
   const res = await fetch(`${url}/storage/v1/object/${bucket}/${key}`, {
     method: 'POST',
+    signal: AbortSignal.timeout(20000),
     headers: {
       // `apikey` is what the new sb_secret_… keys are read from; the Bearer
       // header keeps legacy service_role JWTs working. Send both.
@@ -140,6 +141,7 @@ async function deleteImage(key) {
     const bucket = key.startsWith(PRIVATE_PREFIX) ? supabaseConfig().privateBucket : supabaseConfig().bucket;
     await fetch(`${url}/storage/v1/object/${bucket}/${key}`, {
       method: 'DELETE',
+      signal: AbortSignal.timeout(20000),
       headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
     }).catch(() => {});
     return;
@@ -154,6 +156,7 @@ async function signedUrl(key, expiresIn = 300) {
     const { url, key: serviceKey, privateBucket } = supabaseConfig();
     const res = await fetch(`${url}/storage/v1/object/sign/${privateBucket}/${key}`, {
       method: 'POST',
+      signal: AbortSignal.timeout(20000),
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,

@@ -31,6 +31,12 @@ function getSmtpTransport() {
       auth: cfg.SMTP_USER ? { user: cfg.SMTP_USER, pass: cfg.SMTP_PASS } : undefined,
       pool: true,
       maxConnections: 3,
+      // Without these a blocked SMTP port hangs the request until the host's
+      // proxy gives up and returns an HTML 502 — which the browser shows as
+      // "Something went wrong", with no clue what happened.
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
     });
   }
   return smtpTransport;
@@ -89,6 +95,7 @@ async function sendViaBrevoApi({ to, subject, html, text }, cfg) {
   const sender = parseSender(cfg.MAIL_FROM);
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
+    signal: AbortSignal.timeout(15000),
     headers: {
       'api-key': cfg.BREVO_API_KEY,
       'Content-Type': 'application/json',
@@ -169,6 +176,7 @@ async function verifyTransport() {
     try {
       const res = await fetch('https://api.brevo.com/v3/account', {
         headers: { 'api-key': cfg.BREVO_API_KEY, Accept: 'application/json' },
+        signal: AbortSignal.timeout(15000),
       });
       if (!res.ok) {
         const body = await res.text();
