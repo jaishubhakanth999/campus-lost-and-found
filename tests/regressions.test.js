@@ -152,10 +152,20 @@ test('F5: re-registering an unverified address does not change its password', as
     .post('/api/auth/register')
     .send({ name: 'Original', email: 'takeover@saiuniversity.edu.in', password: 'OriginalPass1' });
 
+  // A different password must NOT resume the pending account: that was account
+  // pre-hijacking — whoever registered the address first owned the password of
+  // the account its real owner later created.
   const second = await request(app)
     .post('/api/auth/register')
     .send({ name: 'Attacker', email: 'takeover@saiuniversity.edu.in', password: 'AttackerPass1' });
-  assert.equal(second.status, 201, 'the resume path still re-issues a code');
+  assert.equal(second.status, 409, 'a different password must not resume the pending account');
+  assert.doesNotMatch(JSON.stringify(second.body), /Original/, 'the name on file must not leak');
+
+  // The same password still resumes, so a genuine retry after a lost email works.
+  const resume = await request(app)
+    .post('/api/auth/register')
+    .send({ name: 'Original', email: 'takeover@saiuniversity.edu.in', password: 'OriginalPass1' });
+  assert.equal(resume.status, 201, 'the owner can still resume with their own password');
 
   const withOriginal = await request(app)
     .post('/api/auth/login')
