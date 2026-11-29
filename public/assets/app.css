@@ -66,6 +66,11 @@
 
 * { box-sizing: border-box; }
 
+/* An author `display` on a class beats the user agent's [hidden] rule, so a
+   panel marked hidden still rendered. Both the admin sign-in card and the
+   console were visible at once. */
+[hidden] { display: none !important; }
+
 html { scroll-behavior: smooth; }
 
 body {
