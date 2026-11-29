@@ -89,6 +89,17 @@ function hashCode(code, purpose) {
  *        anything with a pg-compatible query(); a Client in the CLI, the app's
  *        pool in tests.
  */
+function assertRealDatabaseUrl(value) {
+  // Copy-pasted examples keep their placeholder, and the failure ("password
+  // authentication failed") says nothing about why.
+  if (/[.…]{3}|<[^>]+>|YOUR|PASTE|REPLACE/i.test(value)) {
+    console.error('DATABASE_URL still contains a placeholder:');
+    console.error('  ' + value.replace(/:[^:@/]+@/, ':***@'));
+    console.error('Replace it with the real password (Settings -> Database in Supabase).');
+    process.exit(1);
+  }
+}
+
 async function seedDemo(db, options = {}) {
   // The CLI passes --otp-only; an importer can pass { otpOnly: true }.
   const OTP_ONLY = Boolean(options.otpOnly) || args.includes('--otp-only');
@@ -222,6 +233,7 @@ if (require.main === module) {
       console.error('DATABASE_URL must be set (copy it from the Render environment).');
       process.exit(1);
     }
+    assertRealDatabaseUrl(process.env.DATABASE_URL);
     const client = new Client({
       connectionString: process.env.DATABASE_URL,
       ssl,

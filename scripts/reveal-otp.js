@@ -44,6 +44,10 @@ if (!process.env.DATABASE_URL || !process.env.OTP_PEPPER) {
   console.error('DATABASE_URL and OTP_PEPPER must be set (copy them from the Render environment).');
   process.exit(1);
 }
+if (/[.…]{3}|<[^>]+>|YOUR|PASTE|REPLACE/i.test(process.env.DATABASE_URL)) {
+  console.error('DATABASE_URL still contains a placeholder — replace it with the real password.');
+  process.exit(1);
+}
 
 function bruteForce(digest, purpose) {
   // 000000 … 999999, padded exactly as generateCode() pads.
