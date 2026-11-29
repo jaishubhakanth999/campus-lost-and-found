@@ -412,3 +412,25 @@ test('a student sees their own login history', async () => {
   assert.ok(res.body.sessions.length >= 1);
   assert.equal(res.body.sessions[0].status, 'active');
 });
+
+test('re-registering a pending address does not hand the account to the first registrant', async () => {
+  // Account pre-hijacking: whoever registers an address first must not own the
+  // password of the account its real owner later creates.
+  const first = await request(app)
+    .post('/api/auth/register')
+    .send({ name: 'First Registrant', email: 'pending.owner@saiuniversity.edu.in', password: 'AttackerPass#1' });
+  assert.equal(first.status, 201);
+
+  const second = await request(app)
+    .post('/api/auth/register')
+    .send({ name: 'Real Owner', email: 'pending.owner@saiuniversity.edu.in', password: 'VictimOwn#2026' });
+
+  assert.equal(second.status, 409, 'a different password must not resume the pending account');
+  assert.doesNotMatch(JSON.stringify(second.body), /First Registrant/, 'the name on file must not be echoed');
+
+  // The same password still resumes it, so a genuine retry keeps working.
+  const retry = await request(app)
+    .post('/api/auth/register')
+    .send({ name: 'First Registrant', email: 'pending.owner@saiuniversity.edu.in', password: 'AttackerPass#1' });
+  assert.equal(retry.status, 201);
+});

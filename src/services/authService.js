@@ -498,10 +498,25 @@ async function register({ name, email, password, ip = null, userAgent = null }) 
       });
       throw conflict('This email is already registered. Please sign in instead.');
     }
-    // Unverified account: re-issue the code, but never overwrite the stored
-    // credentials from an unauthenticated request (F5). The owner of the
-    // mailbox keeps the password they chose; if they have forgotten it they
-    // can complete verification and then change it.
+    // Unverified account. The code is only re-issued to someone who proves they
+    // set the existing password — otherwise whoever registered the address first
+    // would own the password of the account its real owner later creates, and
+    // would be handed the name on file (account pre-hijacking).
+    const matches = await bcrypt.compare(String(password), existing.password_hash || '');
+    if (!matches) {
+      await recordAuthEvent({
+        userId: existing.id,
+        email: normalized,
+        event: 'register',
+        outcome: 'blocked',
+        reason: 'pending registration, password did not match',
+        ip,
+        userAgent,
+      });
+      // Deliberately identical to the "already registered" case so this cannot
+      // be used to learn whether an address is pending.
+      throw conflict('This email is already registered. Please sign in instead.');
+    }
     user = existing;
   } else {
     const passwordHash = await bcrypt.hash(password, bcryptRounds());
